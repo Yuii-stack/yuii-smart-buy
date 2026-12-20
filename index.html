@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yuii Smart Buy</title>
+<meta name="claude:search" content="A mobile price-per-unit calculator for comparing pack sizes of the same product. Enter size, pack count and price for each option and it ranks them by value. Saved products keep their latest prices and price history. Green, app-style layout with a bottom tab bar.">
+<meta name="description" content="เทียบขนาดและแพ็กของสินค้าเดียวกัน ว่าแบบไหนคุ้มที่สุด">
+<meta name="theme-color" content="#14614a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f3f6f4; --surface:#ffffff; --surface-2:#eef3f0; --line:#dde6e1;
+  --text:#12241c; --muted:#5d6f66; --brand:#14614a; --brand-2:#1d7d5f;
+  --brand-soft:#dff0e7; --good:#167a4f; --bad:#b23b2e; --warn-bg:#fff6dc; --warn:#7a5a00;
+  --radius:16px; --shadow:0 1px 2px rgba(10,40,25,.06),0 4px 14px rgba(10,40,25,.05);
+}
+@media (prefers-color-scheme: dark){
+  html[data-theme="system"]{
+    --bg:#0e1512; --surface:#16201b; --surface-2:#1d2a24; --line:#2a3a32;
+    --text:#e6efe9; --muted:#9db1a6; --brand:#4fc497; --brand-2:#6fd6ac;
+    --brand-soft:#1f3a2f; --good:#5ad39f; --bad:#ff8a7a; --warn-bg:#3a3014; --warn:#f2d27a;
+    --shadow:none;
+  }
+}
+html[data-theme="dark"]{
+  --bg:#0e1512; --surface:#16201b; --surface-2:#1d2a24; --line:#2a3a32;
+  --text:#e6efe9; --muted:#9db1a6; --brand:#4fc497; --brand-2:#6fd6ac;
+  --brand-soft:#1f3a2f; --good:#5ad39f; --bad:#ff8a7a; --warn-bg:#3a3014; --warn:#f2d27a;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:"Noto Sans Thai","Sukhumvit Set","Leelawadee UI",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:var(--bg); color:var(--text); font-size:16px; line-height:1.5;
+  -webkit-tap-highlight-color:transparent;
+  padding-bottom:calc(76px + env(safe-area-inset-bottom));
+}
+.num{font-variant-numeric:tabular-nums}
+header.top{
+  position:sticky; top:0; z-index:5; background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px; border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:10px;
+}
+header.top img{width:32px;height:32px;border-radius:9px}
+header.top b{font-size:17px}
+header.top span{color:var(--muted);font-size:13px;margin-left:auto}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 2px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
+label.f{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+input,select{
+  font:inherit; color:var(--text); background:var(--surface); width:100%;
+  border:1px solid var(--line); border-radius:11px; padding:10px 12px; min-height:44px; outline:none;
+}
+input:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+input::placeholder{color:color-mix(in srgb,var(--muted) 70%,transparent)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px}
+.btn{background:var(--brand);color:#fff;font-weight:600}
+html[data-theme="dark"] .btn{color:#06130d}
+@media (prefers-color-scheme: dark){html[data-theme="system"] .btn{color:#06130d}}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-ghost{background:var(--surface);color:var(--text);border:1px solid var(--line);font-weight:500}
+.btn-danger{background:transparent;color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 40%,transparent)}
+.btn-icon{width:40px;min-height:40px;padding:0;display:grid;place-items:center;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:10px}
+.btn-icon:disabled{opacity:.3;cursor:not-allowed}
+.row-actions{display:flex;gap:8px;margin-top:4px}
+.row-actions>*{flex:1}
+.banner{display:flex;align-items:center;gap:8px;background:var(--brand-soft);border-radius:12px;padding:8px 12px;font-size:14px;margin-top:10px}
+.banner button{margin-left:auto;min-height:32px;padding:0 10px;font-size:13px}
+
+/* option rows */
+.opt{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:10px;box-shadow:var(--shadow)}
+.opt-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.badge{width:26px;height:26px;border-radius:8px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-weight:700;font-size:14px}
+.opt-head .live{margin-left:auto;font-size:13px;color:var(--muted)}
+.opt-head .live.is-best{color:var(--good);font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid .wide{grid-column:span 2}
+.size-unit{display:grid;grid-template-columns:1fr 92px;gap:6px}
+.hint{font-size:12.5px;color:var(--muted);margin:2px 2px 10px}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+
+/* results */
+.best{background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;border-radius:var(--radius);padding:16px;margin-bottom:10px}
+html[data-theme="dark"] .best{color:#06130d}
+@media (prefers-color-scheme: dark){html[data-theme="system"] .best{color:#06130d}}
+.best small{opacity:.85;font-size:13px;display:block}
+.best .big{font-size:30px;font-weight:800;line-height:1.15}
+.best .big span{font-size:15px;font-weight:600}
+.best .what{font-size:15px;margin-top:2px}
+.rank{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.rank:first-child{border-top:0}
+.rank .pos{width:24px;height:24px;border-radius:7px;background:var(--surface-2);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.rank.is-best .pos{background:var(--brand);color:#fff}
+.rank .main{flex:1;min-width:0}
+.rank .main b{font-weight:600}
+.rank .main div{font-size:13px;color:var(--muted)}
+.rank .right{text-align:right}
+.rank .right b{display:block}
+.rank .right small{font-size:12.5px}
+.more{color:var(--bad)} .tie{color:var(--good)}
+.bar{height:6px;border-radius:4px;background:var(--surface-2);margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brand);border-radius:4px}
+
+/* products */
+.search{margin-bottom:12px}
+.pcard{display:block;text-decoration:none;color:inherit}
+.pcard .top{display:flex;align-items:baseline;gap:8px}
+.pcard .top b{font-size:17px}
+.pcard .top small{margin-left:auto;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.pcard .line{display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:14px}
+.pcard .line .u{color:var(--good);font-weight:700}
+.muted{color:var(--muted)}
+.empty{text-align:center;padding:28px 12px;color:var(--muted)}
+.empty b{display:block;color:var(--text);font-size:17px;margin-bottom:4px}
+.hist{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.hist:first-of-type{border-top:0}
+.up{color:var(--bad)} .down{color:var(--good)}
+h2{font-size:17px;margin:0 0 8px}
+.back{display:inline-flex;align-items:center;gap:4px;color:var(--brand);text-decoration:none;font-size:15px;margin-bottom:6px;min-height:36px}
+
+/* settings */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface-2);border-radius:12px;padding:4px;gap:4px}
+.seg button{min-height:38px;background:transparent;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.stack{display:flex;flex-direction:column;gap:8px}
+.foot{color:var(--muted);font-size:13px;text-align:center;margin-top:16px}
+
+/* nav */
+nav.bottom{
+  position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(3,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+}
+nav.bottom a{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--muted);font-size:12px;padding:4px 0;border-radius:12px}
+nav.bottom a svg{width:24px;height:24px}
+nav.bottom a.on{color:var(--brand);font-weight:700}
+nav.bottom a.on svg{background:var(--brand-soft);border-radius:10px;padding:2px 12px;width:48px;box-sizing:content-box}
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;
+  background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;transition:.2s;pointer-events:none;z-index:9;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:20;padding:20px}
+.modal .box{background:var(--surface);border-radius:18px;padding:18px;max-width:400px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.modal p{margin:0 0 14px;white-space:pre-line}
+</style>
+</head>
+<body>
+<header class="top">
+  <img src="icon.svg" alt="">
+  <b>Yuii Smart Buy</b>
+  <span>เก็บข้อมูลในเครื่อง</span>
+</header>
+
+<main id="view" tabindex="-1"></main>
+
+<nav class="bottom" aria-label="เมนูหลัก">
+  <a href="#compare" data-tab="compare">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3.5 3.5 0 0 0 6 0L5 7zM19 7l-3 7a3.5 3.5 0 0 0 6 0l-3-7z"/></svg>
+    เปรียบเทียบ
+  </a>
+  <a href="#products" data-tab="products">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
+    สินค้าของฉัน
+  </a>
+  <a href="#prefs" data-tab="prefs">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    ตั้งค่า
+  </a>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="importFile" accept=".json,application/json" class="sr" aria-hidden="true" tabindex="-1">
+
+<script>
+"use strict";
+/* ================= Units & calculation ================= */
+const UNITS = {
+  "":    {label:"—",     fam:null,   f:1},
+  ml:    {label:"มล.",   fam:"vol",  f:1},
+  l:     {label:"ลิตร",  fam:"vol",  f:1000},
+  g:     {label:"ก.",    fam:"wt",   f:1},
+  kg:    {label:"กก.",   fam:"wt",   f:1000},
+  pc:    {label:"ชิ้น",  fam:"pc",   f:1},
+  tab:   {label:"เม็ด",  fam:"tab",  f:1},
+  sheet: {label:"แผ่น",  fam:"sheet",f:1},
+  roll:  {label:"ม้วน",  fam:"roll", f:1},
+};
+const UNIT_ORDER = ["", "ml", "l", "g", "kg", "pc", "tab", "sheet", "roll"];
+// How unit price is shown for each family: primary [multiplier, label], secondary
+const PER = {
+  vol:   [[100,"100 มล."],[1000,"ลิตร"]],
+  wt:    [[100,"100 ก."],[1000,"กก."]],
+  pc:    [[1,"ชิ้น"]], tab:[[1,"เม็ด"]], sheet:[[1,"แผ่น"]], roll:[[1,"ม้วน"]],
+};
+const BASE_LABEL = {vol:"มล.", wt:"ก.", pc:"ชิ้น", tab:"เม็ด", sheet:"แผ่น", roll:"ม้วน"};
+
+function parseNum(v){
+  if (v === null || v === undefined) return null;
+  const n = parseFloat(String(v).replace(/,/g,"").trim());
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * rows: [{size, unit, qty, price}] (strings or numbers)
+ * returns {items, fam, error, warnings, per}
+ * items sorted cheapest first: {idx, size, unit, effUnit, qty, price, total, up, diffPct, extra, isBest}
+ */
+function compute(rows){
+  const warnings = [];
+  const valid = [];
+  rows.forEach((r, idx) => {
+    const size = parseNum(r.size), price = parseNum(r.price);
+    let qty = parseNum(r.qty); if (qty === null) qty = 1;
+    if (size > 0 && price > 0 && qty > 0) valid.push({idx, size, qty, price, unit: r.unit || ""});
+  });
+  const fams = [...new Set(valid.filter(v => v.unit).map(v => UNITS[v.unit].fam))];
+  if (fams.length > 1) return {items:[], error:"หน่วยที่เลือกเทียบกันไม่ได้ (เช่น มล. กับ กรัม) กรุณาเลือกหน่วยกลุ่มเดียวกัน", warnings};
+  const fam = fams[0] || null;
+  const firstUnit = (valid.find(v => v.unit) || {}).unit || "";
+  let inherited = false;
+  for (const v of valid){
+    v.effUnit = v.unit || firstUnit;
+    if (!v.unit && firstUnit) inherited = true;
+    v.total = v.size * UNITS[v.effUnit].f * v.qty;
+    v.up = v.price / v.total;
+  }
+  if (inherited) warnings.push(`แถวที่ไม่ได้เลือกหน่วย คิดเป็น ${UNITS[firstUnit].label} ให้อัตโนมัติ`);
+  if (!fam && valid.length >= 2){
+    const sizes = valid.map(v => v.size);
+    if (Math.max(...sizes) / Math.min(...sizes) >= 100)
+      warnings.push("ขนาดต่างกันเกิน 100 เท่า — ใส่ขนาดเป็นหน่วยเดียวกันหรือยัง? (เช่น 1.5 ลิตร ควรใส่ 1500 ถ้าอีกแถวเป็น มล.)");
+  }
+  valid.sort((a,b) => a.up - b.up || a.price - b.price);
+  const best = valid[0];
+  for (const v of valid){
+    v.diffPct = best ? (v.up / best.up - 1) * 100 : 0;
+    v.extra = best ? (v.up - best.up) * v.total : 0;
+    v.isBest = best && Math.abs(v.up - best.up) < 1e-9;
+  }
+  let per;
+  if (fam) per = PER[fam];
+  else per = best && best.up < 1 ? [[100,"100 หน่วย"],[1,"หน่วย"]] : [[1,"หน่วย"]];
+  return {items: valid, fam, per, warnings, error:null};
+}
+
+/* ================= Formatting ================= */
+const fmt = (n, d=2) => Number(n).toLocaleString("th-TH",{minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtSize = n => Number(n).toLocaleString("th-TH",{maximumFractionDigits:3});
+const baht = (n, d=2) => "฿" + fmt(n, d);
+function unitPriceText(up, per){
+  const [m, label] = per;
+  const v = up * m;
+  return {value: baht(v, v < 1 ? 4 : 2), label};
+}
+function optLabel(o){
+  const u = o.unit ? " " + UNITS[o.unit].label : (o.effUnit ? " " + UNITS[o.effUnit].label : "");
+  const q = parseNum(o.qty) || 1;
+  return `${fmtSize(parseNum(o.size))}${u}${q !== 1 ? " × " + fmtSize(q) : ""}`;
+}
+function thDate(iso){
+  try { return new Date(iso).toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"2-digit"}); }
+  catch { return ""; }
+}
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ================= Storage ================= */
+const KEY = "yuii-smart-buy:v2";
+let memoryFallback = null;
+function blankRow(unit=""){ return {size:"", unit, qty:"1", price:""}; }
+function freshDraft(){ return {productId:null, name:"", rows:[blankRow(), blankRow()]}; }
+function defaultState(){ return {version:2, products:[], draft:freshDraft(), settings:{theme:"system"}}; }
+function load(){
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw){ const s = JSON.parse(raw); return Object.assign(defaultState(), s); }
+  } catch {}
+  return memoryFallback || defaultState();
+}
+let state = load();
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch { memoryFallback = state; }
+}
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const findProduct = id => state.products.find(p => p.id === id);
+const cleanRows = rows => rows
+  .map(r => ({size: parseNum(r.size), unit: r.unit || "", qty: parseNum(r.qty) || 1, price: parseNum(r.price)}))
+  .filter(r => r.size > 0 && r.price > 0);
+
+/* ================= UI helpers ================= */
+const $ = (s, el=document) => el.querySelector(s);
+const view = $("#view");
+let toastTimer;
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+function ask(msg, okLabel="ตกลง", danger=false, cancel=true){
+  return new Promise(res => {
+    const m = document.createElement("div"); m.className = "modal";
+    m.innerHTML = `<div class="box" role="dialog" aria-modal="true"><p>${esc(msg)}</p><div class="row-actions">
+      ${cancel ? `<button class="btn-ghost" data-no>ยกเลิก</button>` : ""}<button class="${danger ? "btn-danger" : "btn"}" data-yes>${esc(okLabel)}</button></div></div>`;
+    document.body.appendChild(m);
+    const done = v => { m.remove(); res(v); };
+    m.querySelector("[data-yes]").onclick = () => done(true);
+    const no = m.querySelector("[data-no]"); if (no) no.onclick = () => done(false);
+    m.addEventListener("click", e => { if (e.target === m) done(false); });
+    m.querySelector("[data-yes]").focus();
+  });
+}
+const tell = msg => ask(msg, "ตกลง", false, false);
+function applyTheme(){ document.documentElement.dataset.theme = state.settings.theme || "system"; }
+applyTheme();
+
+function unitSelect(value){
+  return `<select data-k="unit" aria-label="หน่วย">${UNIT_ORDER.map(u =>
+    `<option value="${u}"${u === value ? " selected" : ""}>${UNITS[u].label}</option>`).join("")}</select>`;
+}
+
+/* ================= Compare view ================= */
+function renderCompare(){
+  const d = state.draft;
+  const editing = d.productId && findProduct(d.productId);
+  const names = state.products.map(p => `<option value="${esc(p.name)}">`).join("");
+  view.innerHTML = `
+    <h1>เปรียบเทียบราคา</h1>
+    <p class="sub">สินค้าเดียวกัน ต่างขนาดหรือแพ็ก — ดูว่าแบบไหนคุ้มที่สุด</p>
+    <div class="card">
+      <label class="f" for="pname">ชื่อสินค้า (ใส่เมื่อจะบันทึก)</label>
+      <input id="pname" list="pnames" placeholder="เช่น น้ำยาปรับผ้านุ่ม" value="${esc(d.name)}" autocomplete="off">
+      <datalist id="pnames">${names}</datalist>
+      ${editing ? `<div class="banner">กำลังอัปเดตราคา: <b>${esc(editing.name)}</b><button class="btn-ghost" id="newDraft">เริ่มใหม่</button></div>` : ""}
+    </div>
+    <div id="rows"></div>
+    <div class="row-actions" style="margin-bottom:16px">
+      <button class="btn-ghost" id="addRow">＋ เพิ่มตัวเลือก</button>
+      <button class="btn-ghost" id="clearRows">ล้างค่า</button>
+    </div>
+    <div id="results" aria-live="polite"></div>
+  `;
+  renderRows();
+  $("#pname").addEventListener("input", e => { d.name = e.target.value; save(); updateResults(); });
+  $("#addRow").onclick = () => {
+    const lastUnit = d.rows.length ? d.rows[d.rows.length-1].unit : "";
+    d.rows.push(blankRow(lastUnit)); save(); renderRows();
+    const inputs = view.querySelectorAll('#rows [data-k="size"]'); inputs[inputs.length-1].focus();
+  };
+  $("#clearRows").onclick = async () => {
+    if (d.rows.some(r => r.size || r.price) && !(await ask("ล้างตัวเลือกทั้งหมด?", "ล้างค่า", true))) return;
+    const pid = d.productId, name = d.name;
+    state.draft = freshDraft(); state.draft.productId = pid; state.draft.name = name; save(); renderCompare();
+  };
+  const nd = $("#newDraft"); if (nd) nd.onclick = () => { state.draft = freshDraft(); save(); renderCompare(); };
+}
+
+function renderRows(){
+  const d = state.draft, box = $("#rows");
+  box.innerHTML = d.rows.map((r, i) => `
+    <div class="opt" data-i="${i}">
+      <div class="opt-head">
+        <span class="badge">${i+1}</span>
+        <span class="live num" data-live></span>
+        <button class="btn-icon" data-del aria-label="ลบตัวเลือก ${i+1}" ${d.rows.length <= 2 ? "disabled" : ""}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+        </button>
+      </div>
+      <div class="grid">
+        <div class="wide">
+          <label class="f">ขนาดต่อชิ้น/แพ็ก <span class="muted">· หน่วยไม่บังคับ</span></label>
+          <div class="size-unit">
+            <input data-k="size" inputmode="decimal" placeholder="เช่น 700" value="${esc(r.size)}" aria-label="ขนาด ตัวเลือก ${i+1}">
+            ${unitSelect(r.unit)}
+          </div>
+        </div>
+        <div>
+          <label class="f">จำนวนแพ็ก</label>
+          <input data-k="qty" inputmode="decimal" value="${esc(r.qty)}" aria-label="จำนวน ตัวเลือก ${i+1}">
+        </div>
+        <div>
+          <label class="f">ราคารวม (บาท)</label>
+          <input data-k="price" inputmode="decimal" placeholder="0" value="${esc(r.price)}" aria-label="ราคา ตัวเลือก ${i+1}">
+        </div>
+      </div>
+    </div>`).join("") +
+    `<p class="hint">ถ้าไม่เลือกหน่วย ให้ใส่ขนาดเป็นหน่วยเดียวกันทุกแถว เช่น 1.5 ลิตร ใส่ 1500 เมื่ออีกแถวเป็น มล.</p>`;
+  box.querySelectorAll(".opt").forEach(el => {
+    const i = +el.dataset.i;
+    el.querySelectorAll("[data-k]").forEach(inp => {
+      const ev = inp.tagName === "SELECT" ? "change" : "input";
+      inp.addEventListener(ev, () => { d.rows[i][inp.dataset.k] = inp.value; save(); updateResults(); });
+    });
+    $("[data-del]", el).onclick = () => { d.rows.splice(i, 1); save(); renderRows(); };
+  });
+  updateResults();
+}
+
+function updateResults(){
+  const d = state.draft, box = $("#results");
+  if (!box) return;
+  const res = compute(d.rows);
+  // per-row live unit price
+  view.querySelectorAll(".opt").forEach(el => {
+    const i = +el.dataset.i, live = $("[data-live]", el);
+    const it = res.items.find(x => x.idx === i);
+    if (!it || res.error){ live.textContent = ""; live.classList.remove("is-best"); return; }
+    const t = unitPriceText(it.up, res.per[0]);
+    live.textContent = (it.isBest && res.items.length > 1 ? "คุ้มสุด · " : "") + `${t.value} / ${t.label}`;
+    live.classList.toggle("is-best", it.isBest && res.items.length > 1);
+  });
+  let html = res.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join("");
+  if (res.error){ box.innerHTML = `<div class="warn">${esc(res.error)}</div>`; return; }
+  if (res.items.length < 2){
+    box.innerHTML = html + `<div class="card empty"><b>กรอกอย่างน้อย 2 ตัวเลือก</b>ใส่ขนาดและราคา ผลจะขึ้นทันที</div>` + saveBlock(res);
+    bindSave(res); return;
+  }
+  const best = res.items[0], ties = res.items.filter(x => x.isBest).length;
+  const p = unitPriceText(best.up, res.per[0]);
+  const p2 = res.per[1] ? unitPriceText(best.up, res.per[1]) : null;
+  const maxUp = res.items[res.items.length-1].up;
+  html += `
+    <div class="best">
+      <small>${ties > 1 ? `คุ้มเท่ากัน ${ties} ตัวเลือก` : "คุ้มที่สุด"}</small>
+      <div class="big num">${p.value}<span> / ${p.label}</span></div>
+      <div class="what">ตัวเลือก ${best.idx+1} · ${esc(optLabel(best))} ราคา ${baht(best.price)}</div>
+      ${p2 ? `<small class="num" style="margin-top:4px">${p2.value} / ${p2.label}</small>` : ""}
+    </div>
+    <div class="card">
+      <h2>อันดับความคุ้ม</h2>
+      ${res.items.map((it, n) => {
+        const t = unitPriceText(it.up, res.per[0]);
+        return `<div class="rank${it.isBest ? " is-best" : ""}">
+          <span class="pos">${n+1}</span>
+          <div class="main">
+            <b>ตัวเลือก ${it.idx+1} · ${esc(optLabel(it))}</b>
+            <div class="num">${baht(it.price)} · รวม ${fmtSize(it.total)}${res.fam ? " " + BASE_LABEL[res.fam] : ""}</div>
+            <div class="bar"><i style="width:${Math.max(6, it.up / maxUp * 100)}%"></i></div>
+          </div>
+          <div class="right num">
+            <b>${t.value}</b><small class="muted">/ ${t.label}</small><br>
+            ${it.isBest ? `<small class="tie">คุ้มสุด</small>` : `<small class="more">แพงกว่า ${fmt(it.diffPct,1)}%</small>`}
+          </div>
+        </div>`;
+      }).join("")}
+      ${res.items.length > 1 && !res.items[res.items.length-1].isBest ? (() => {
+        const w = res.items[res.items.length-1];
+        return `<p class="hint" style="margin:10px 0 0">ถ้าซื้อตัวเลือก ${w.idx+1} จะจ่ายแพงกว่าตัวคุ้มสุด ${baht(w.extra)} สำหรับปริมาณเท่ากัน</p>`;
+      })() : ""}
+    </div>` + saveBlock(res);
+  box.innerHTML = html;
+  bindSave(res);
+}
+
+function saveBlock(res){
+  const d = state.draft, editing = d.productId && findProduct(d.productId);
+  const can = res.items.length >= 1 && !res.error;
+  return `<button class="btn" id="saveBtn" style="width:100%" ${can ? "" : "disabled"}>${editing ? "บันทึกราคาใหม่" : "บันทึกลงสินค้าของฉัน"}</button>`;
+}
+function bindSave(){ const b = $("#saveBtn"); if (b) b.onclick = saveDraft; }
+
+function saveDraft(){
+  const d = state.draft;
+  let name = (d.name || "").trim();
+  if (!name){
+    const pn = $("#pname"); toast("ใส่ชื่อสินค้าก่อนบันทึก");
+    if (pn){ pn.focus(); pn.scrollIntoView({behavior:"smooth", block:"center"}); }
+    return;
+  }
+  const rows = cleanRows(d.rows);
+  if (!rows.length) return;
+  let p = d.productId && findProduct(d.productId);
+  if (!p) p = state.products.find(x => x.name.trim().toLowerCase() === name.toLowerCase());
+  const now = new Date().toISOString();
+  if (!p){
+    p = {id: uid(), name, rows: [], history: [], createdAt: now, updatedAt: now};
+    state.products.push(p);
+  }
+  p.name = name; p.rows = rows; p.updatedAt = now;
+  const last = p.history[p.history.length-1];
+  if (!last || JSON.stringify(last.rows) !== JSON.stringify(rows)){
+    p.history.push({at: now, rows});
+    if (p.history.length > 60) p.history.splice(0, p.history.length - 60);
+  }
+  d.productId = p.id;
+  save(); toast(`บันทึก “${name}” แล้ว`); renderCompare();
+}
+
+/* ================= Products ================= */
+let searchText = "";
+function bestOf(rows){ const r = compute(rows); return r.error || !r.items.length ? null : {it: r.items[0], per: r.per}; }
+
+function renderProducts(){
+  const list = state.products
+    .filter(p => !searchText || p.name.toLowerCase().includes(searchText.toLowerCase()))
+    .sort((a,b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+  view.innerHTML = `
+    <h1>สินค้าของฉัน</h1>
+    <p class="sub">${state.products.length} สินค้า · แตะเพื่อดูตัวที่คุ้มสุดและราคาย้อนหลัง</p>
+    ${state.products.length ? `<input class="search" id="q" type="search" placeholder="ค้นหาสินค้า" value="${esc(searchText)}">` : ""}
+    <div id="plist">${list.length ? list.map(p => {
+      const b = bestOf(p.rows);
+      const t = b && unitPriceText(b.it.up, b.per[0]);
+      return `<a class="card pcard" href="#p-${p.id}">
+        <div class="top"><b>${esc(p.name)}</b><small>${thDate(p.updatedAt)}</small></div>
+        ${b ? `<div class="line"><span class="muted">คุ้มสุด: ${esc(optLabel(b.it))} · ${baht(b.it.price)}</span><span class="u num">${t.value}/${t.label}</span></div>` : ""}
+        <div class="line"><span class="muted">${p.rows.length} ตัวเลือก</span></div>
+      </a>`;
+    }).join("") : state.products.length
+      ? `<div class="card empty">ไม่พบสินค้าที่ค้นหา</div>`
+      : `<div class="card empty"><b>ยังไม่มีสินค้าที่บันทึก</b>เปรียบเทียบราคาแล้วกด “บันทึกลงสินค้าของฉัน”<br><br><a class="btn" style="display:inline-grid;place-items:center;text-decoration:none;padding:0 18px" href="#compare">เริ่มเปรียบเทียบ</a></div>`}
+    </div>`;
+  const q = $("#q");
+  if (q) q.addEventListener("input", e => {
+    searchText = e.target.value;
+    const pos = e.target.selectionStart; renderProducts();
+    const nq = $("#q"); nq.focus(); nq.setSelectionRange(pos, pos);
+  });
+}
+
+function renderProduct(id){
+  const p = findProduct(id);
+  if (!p){ view.innerHTML = `<a class="back" href="#products">‹ สินค้าของฉัน</a><div class="card empty"><b>ไม่พบสินค้านี้</b></div>`; return; }
+  const res = compute(p.rows);
+  const hist = p.history.map(h => ({at: h.at, b: bestOf(h.rows)})).filter(h => h.b);
+  const per = res.per ? res.per[0] : [1,"หน่วย"];
+  view.innerHTML = `
+    <a class="back" href="#products">‹ สินค้าของฉัน</a>
+    <h1>${esc(p.name)}</h1>
+    <p class="sub">อัปเดตล่าสุด ${thDate(p.updatedAt)}</p>
+    <div class="card">
+      <h2>ราคาล่าสุด · เรียงจากคุ้มสุด</h2>
+      ${res.error ? `<div class="warn">${esc(res.error)}</div>` : res.items.map((it, n) => {
+        const t = unitPriceText(it.up, per);
+        return `<div class="rank${it.isBest ? " is-best" : ""}">
+          <span class="pos">${n+1}</span>
+          <div class="main"><b>${esc(optLabel(it))}</b><div class="num">${baht(it.price)}</div></div>
+          <div class="right num"><b>${t.value}</b><small class="muted">/ ${t.label}</small><br>
+            ${it.isBest ? `<small class="tie">คุ้มสุด</small>` : `<small class="more">แพงกว่า ${fmt(it.diffPct,1)}%</small>`}</div>
+        </div>`;
+      }).join("")}
+    </div>
+    <button class="btn" id="update" style="width:100%;margin-bottom:12px">อัปเดตราคา / เปรียบเทียบใหม่</button>
+    <div class="card">
+      <h2>ราคาย้อนหลัง (ตัวที่คุ้มสุดแต่ละครั้ง)</h2>
+      ${hist.length ? hist.slice().reverse().map((h, i, arr) => {
+        const prev = arr[i+1];
+        const t = unitPriceText(h.b.it.up, h.b.per[0]);
+        let chg = "";
+        if (prev){
+          const pct = (h.b.it.up / prev.b.it.up - 1) * 100;
+          if (Math.abs(pct) >= 0.05) chg = `<small class="${pct > 0 ? "up" : "down"}">${pct > 0 ? "▲" : "▼"} ${fmt(Math.abs(pct),1)}%</small>`;
+        }
+        return `<div class="hist"><span>${thDate(h.at)}<br><small class="muted">${esc(optLabel(h.b.it))} · ${baht(h.b.it.price)}</small></span>
+          <span class="num" style="text-align:right">${t.value}/${t.label}<br>${chg}</span></div>`;
+      }).join("") : `<p class="muted" style="margin:0">ยังไม่มีประวัติ</p>`}
+    </div>
+    <button class="btn-danger" id="del" style="width:100%">ลบสินค้านี้</button>`;
+  $("#update").onclick = () => {
+    state.draft = {productId: p.id, name: p.name, rows: p.rows.map(r => ({size: String(r.size), unit: r.unit || "", qty: String(r.qty), price: ""}))};
+    if (state.draft.rows.length < 2) state.draft.rows.push(blankRow(p.rows[0] ? p.rows[0].unit : ""));
+    save(); toast("ขนาดเดิมพร้อมแล้ว ใส่ราคาใหม่ได้เลย"); location.hash = "#compare";
+  };
+  $("#del").onclick = async () => {
+    if (!(await ask(`ลบ “${p.name}” และประวัติราคาทั้งหมด?\nลบแล้วกู้คืนไม่ได้`, "ลบ", true))) return;
+    state.products = state.products.filter(x => x.id !== p.id);
+    if (state.draft.productId === p.id) state.draft.productId = null;
+    save(); toast("ลบแล้ว"); location.hash = "#products";
+  };
+}
+
+/* ================= Settings, import/export ================= */
+function renderSettings(){
+  const th = state.settings.theme || "system";
+  view.innerHTML = `
+    <h1>ตั้งค่า</h1>
+    <p class="sub">ข้อมูลทั้งหมดเก็บในเครื่องนี้เท่านั้น</p>
+    <div class="card"><h2>ธีม</h2>
+      <div class="seg" role="group" aria-label="ธีม">
+        ${[["system","ตามระบบ"],["light","สว่าง"],["dark","มืด"]].map(([k,l]) => `<button data-theme-btn="${k}" aria-pressed="${th === k}">${l}</button>`).join("")}
+      </div>
+    </div>
+    <div class="card"><h2>ข้อมูลสำรอง</h2>
+      <p class="hint" style="margin-top:0">ล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่องแล้วข้อมูลจะหาย ควรส่งออกเก็บไว้เป็นระยะ นำเข้าไฟล์ JSON จากแอปเวอร์ชันเก่าได้</p>
+      <div class="stack">
+        <button class="btn-ghost" id="expJson">ส่งออก JSON (สำรอง/ย้ายเครื่อง)</button>
+        <button class="btn-ghost" id="expCsv">ส่งออก CSV (เปิดใน Excel)</button>
+        <button class="btn" id="imp">นำเข้าไฟล์ JSON</button>
+      </div>
+    </div>
+    <div class="card"><h2>ติดตั้งบนมือถือ</h2>
+      <p style="margin:0;font-size:14px"><b>Android:</b> เปิดใน Chrome → เมนู ⋮ → ติดตั้งแอป / เพิ่มลงในหน้าจอหลัก<br>
+      <b>iPhone:</b> เปิดใน Safari → ปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม<br>
+      <span class="muted">ติดตั้งแล้วใช้ได้แม้ไม่มีอินเทอร์เน็ต</span></p>
+    </div>
+    <button class="btn-danger" id="wipe" style="width:100%">ล้างข้อมูลทั้งหมด</button>
+    <p class="foot">Yuii Smart Buy · v2.0</p>`;
+  view.querySelectorAll("[data-theme-btn]").forEach(b => b.onclick = () => {
+    state.settings.theme = b.dataset.themeBtn; save(); applyTheme(); renderSettings();
+  });
+  $("#expJson").onclick = exportJson;
+  $("#expCsv").onclick = exportCsv;
+  $("#imp").onclick = () => { const f = $("#importFile"); f.value = ""; f.click(); };
+  $("#wipe").onclick = async () => {
+    if (!(await ask("ล้างสินค้าและประวัติทั้งหมดในเครื่องนี้?\nลบแล้วกู้คืนไม่ได้ (แนะนำให้ส่งออก JSON ก่อน)", "ล้างทั้งหมด", true))) return;
+    state.products = []; state.draft = freshDraft(); save(); toast("ล้างข้อมูลแล้ว"); renderSettings();
+  };
+}
+
+function download(name, text, type){
+  const blob = new Blob([text], {type});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const stamp = () => new Date().toISOString().slice(0,10);
+function exportJson(){
+  download(`yuii-smart-buy-${stamp()}.json`,
+    JSON.stringify({app:"yuii-smart-buy", version:2, exportedAt:new Date().toISOString(), products: state.products}, null, 2),
+    "application/json");
+}
+function exportCsv(){
+  const q = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
+  const lines = [["สินค้า","ขนาด","หน่วย","จำนวนแพ็ก","ราคารวม","ราคาต่อหน่วยฐาน","หน่วยฐาน","คุ้มสุด","อัปเดต"].map(q).join(",")];
+  for (const p of state.products){
+    const r = compute(p.rows);
+    for (const it of r.items){
+      lines.push([p.name, it.size, it.unit ? UNITS[it.unit].label : "", it.qty, it.price, it.up.toFixed(6),
+        r.fam ? BASE_LABEL[r.fam] : "หน่วย", it.isBest ? "ใช่" : "", (p.updatedAt || "").slice(0,10)].map(q).join(","));
+    }
+  }
+  download(`yuii-smart-buy-${stamp()}.csv`, "\ufeff" + lines.join("\r\n"), "text/csv;charset=utf-8");
+}
+
+/* --- import: new format, or best-effort for the old app's export --- */
+const UNIT_ALIASES = {
+  ml:["ml","มล","มล.","มิลลิลิตร","milliliter"], l:["l","ลิตร","ล.","liter","litre"],
+  g:["g","ก","ก.","กรัม","gram"], kg:["kg","กก","กก.","กิโลกรัม","kilogram"],
+  pc:["ชิ้น","pc","pcs","piece"], tab:["เม็ด","tablet","pod","pods"], sheet:["แผ่น","sheet"], roll:["ม้วน","roll"],
+};
+function mapUnit(u){
+  const s = String(u || "").trim().toLowerCase();
+  if (!s) return "";
+  for (const [k, arr] of Object.entries(UNIT_ALIASES)) if (k === s || arr.includes(s)) return k;
+  return "";
+}
+function pick(o, keys){ for (const k of keys) if (o[k] !== undefined && o[k] !== null && o[k] !== "") return o[k]; }
+function findArrays(obj, out=[], depth=0){
+  if (depth > 4 || !obj || typeof obj !== "object") return out;
+  if (Array.isArray(obj)){ if (obj.length && obj.every(x => x && typeof x === "object" && !Array.isArray(x))) out.push(obj); obj.forEach(x => findArrays(x, out, depth+1)); }
+  else Object.values(obj).forEach(v => findArrays(v, out, depth+1));
+  return out;
+}
+function parseImport(data){
+  if (data && data.app === "yuii-smart-buy" && Array.isArray(data.products))
+    return data.products.filter(p => p && p.name && Array.isArray(p.rows));
+  // legacy: collect any flat records that look like {size, price}
+  const groups = new Map();
+  for (const arr of findArrays(data)){
+    for (const it of arr){
+      const size = parseNum(pick(it, ["size","sizePerUnit","unitSize","packSize","amount","volume","weight","ขนาด"]));
+      const price = parseNum(pick(it, ["price","totalPrice","total","priceTotal","ราคา","ราคารวม"]));
+      if (!(size > 0 && price > 0)) continue;
+      const name = String(pick(it, ["group","category","groupName","productGroup","กลุ่มสินค้า","name","productName","ชื่อสินค้า"]) || "สินค้าไม่มีชื่อ").trim();
+      const qty = parseNum(pick(it, ["quantity","qty","packs","pack","count","จำนวน"])) || 1;
+      const unit = mapUnit(pick(it, ["unit","unitType","หน่วย","หน่วยวัด"]));
+      const at = pick(it, ["date","priceDate","foundAt","createdAt","updatedAt"]);
+      if (!groups.has(name)) groups.set(name, {rows: [], at: null});
+      const g = groups.get(name);
+      const row = {size, unit, qty, price};
+      if (!g.rows.some(r => JSON.stringify(r) === JSON.stringify(row))) g.rows.push(row);
+      if (at && (!g.at || String(at) > g.at)) g.at = String(at);
+    }
+  }
+  const now = new Date().toISOString();
+  return [...groups].map(([name, g]) => {
+    let at = now; try { if (g.at && !isNaN(new Date(g.at))) at = new Date(g.at).toISOString(); } catch {}
+    return {id: uid(), name, rows: g.rows, history: [{at, rows: g.rows}], createdAt: at, updatedAt: at};
+  });
+}
+$("#importFile").addEventListener("change", async e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  let data;
+  try { data = JSON.parse(await file.text()); } catch { tell("อ่านไฟล์ไม่ได้ — ต้องเป็นไฟล์ JSON"); return; }
+  const incoming = parseImport(data);
+  if (!incoming.length){ tell("ไม่พบข้อมูลสินค้าในไฟล์นี้"); return; }
+  const nRows = incoming.reduce((s,p) => s + p.rows.length, 0);
+  if (!(await ask(`พบ ${incoming.length} สินค้า (${nRows} ตัวเลือก)\nนำเข้าและรวมกับข้อมูลเดิม? สินค้าชื่อซ้ำจะใช้ข้อมูลจากไฟล์`, "นำเข้า"))) return;
+  for (const p of incoming){
+    const i = state.products.findIndex(x => x.id === p.id || x.name.trim().toLowerCase() === p.name.trim().toLowerCase());
+    if (i >= 0){
+      const old = state.products[i];
+      p.id = old.id;
+      p.history = [...(old.history || []), ...(p.history || [])]
+        .sort((a,b) => a.at.localeCompare(b.at))
+        .filter((h, k, arr) => !k || JSON.stringify(h.rows) !== JSON.stringify(arr[k-1].rows));
+      state.products[i] = p;
+    } else state.products.push(p);
+  }
+  save(); toast(`นำเข้า ${incoming.length} สินค้าแล้ว`); location.hash = "#products";
+});
+
+/* ================= Router ================= */
+function route(){
+  const h = location.hash.replace(/^#/, "") || "compare";
+  const isProduct = h.startsWith("p-");
+  const page = isProduct ? "product" : h, arg = isProduct ? h.slice(2) : null;
+  const tab = isProduct ? "products" : page;
+  document.querySelectorAll("nav.bottom a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
+  if (page === "products") renderProducts();
+  else if (page === "product") renderProduct(arg);
+  else if (page === "prefs") renderSettings();
+  else renderCompare();
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+route();
+
+if ("serviceWorker" in navigator && location.protocol === "https:"){
+  try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch {}
+}
+window.__ysb = {compute, parseImport};
+</script>
+</body>
+</html>
