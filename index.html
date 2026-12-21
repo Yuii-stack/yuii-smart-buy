@@ -92,8 +92,9 @@ html[data-theme="dark"] .best{color:#06130d}
 @media (prefers-color-scheme: dark){html[data-theme="system"] .best{color:#06130d}}
 .best small{opacity:.85;font-size:13px;display:block}
 .best .big{font-size:30px;font-weight:800;line-height:1.15}
-.best .big span{font-size:15px;font-weight:600}
-.best .what{font-size:15px;margin-top:2px}
+.best .what{font-size:15px;margin-top:2px;opacity:.9}
+.best .price{font-size:22px;font-weight:700;margin-top:2px}
+.best .price span{font-size:14px;font-weight:500}
 .rank{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .rank:first-child{border-top:0}
 .rank .pos{width:24px;height:24px;border-radius:7px;background:var(--surface-2);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
@@ -424,10 +425,10 @@ function updateResults(){
   const maxUp = res.items[res.items.length-1].up;
   html += `
     <div class="best">
-      <small>${ties > 1 ? `คุ้มเท่ากัน ${ties} ตัวเลือก` : "คุ้มที่สุด"}</small>
-      <div class="big num">${p.value}<span> / ${p.label}</span></div>
-      <div class="what">ตัวเลือก ${best.idx+1} · ${esc(optLabel(best))} ราคา ${baht(best.price)}</div>
-      ${p2 ? `<small class="num" style="margin-top:4px">${p2.value} / ${p2.label}</small>` : ""}
+      <small>${ties > 1 ? `คุ้มที่สุด (เท่ากัน ${ties} ตัวเลือก)` : "คุ้มที่สุด"}</small>
+      <div class="big">ตัวเลือก ${res.items.filter(x => x.isBest).map(x => x.idx+1).join(", ")}</div>
+      <div class="price num">${p.value}<span> / ${p.label}</span>${p2 ? `<span> · ${p2.value} / ${p2.label}</span>` : ""}</div>
+      <div class="what num">${esc(optLabel(best))} · ราคา ${baht(best.price)}</div>
     </div>
     <div class="card">
       <h2>อันดับความคุ้ม</h2>
